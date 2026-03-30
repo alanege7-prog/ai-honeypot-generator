@@ -1,3 +1,4 @@
+"""Central configuration: loads all process settings from the environment (via .env)."""
 import os
 from dotenv import load_dotenv
 

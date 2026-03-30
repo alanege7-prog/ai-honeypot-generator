@@ -32,3 +32,9 @@ def test_config_defaults(monkeypatch):
     assert cfg.SSH_PORT == 2222
     assert cfg.DASHBOARD_HOST == "127.0.0.1"
     assert cfg.DASHBOARD_PORT == 8000
+
+def test_config_raises_when_api_key_missing(monkeypatch):
+    monkeypatch.delenv("API_KEY", raising=False)
+    import src.config as cfg
+    with pytest.raises(KeyError):
+        importlib.reload(cfg)
