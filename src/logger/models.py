@@ -1,3 +1,4 @@
+"""Shared data model: dataclasses used by both the honeypot writer and dashboard reader processes."""
 from dataclasses import dataclass
 from typing import Optional
 
@@ -26,5 +27,5 @@ class Command:
     session_id: str
     timestamp: str
     raw_input: str
-    matched_command: Optional[str]
-    response_snippet: Optional[str]
+    matched_command: Optional[str] = None
+    response_snippet: Optional[str] = None
