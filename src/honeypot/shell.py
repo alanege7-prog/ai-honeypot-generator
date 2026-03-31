@@ -28,6 +28,9 @@ class FakeShell:
             target = args[0] if args else "/root"
             if not target.startswith("/"):
                 target = self._cwd.rstrip("/") + "/" + target
+            # Reject paths containing .. — not supported in fake filesystem
+            if ".." in target.split("/"):
+                return f"bash: cd: {args[0] if args else ''}: No such file or directory", "cd"
             self._cwd = target
             return "", "cd"
 
@@ -35,9 +38,10 @@ class FakeShell:
             return self._cwd, "pwd"
 
         if cmd == "cat":
-            if not args:
+            candidates = [a for a in args if not a.startswith("-")]
+            if not candidates:
                 return "cat: missing operand", "cat"
-            path = args[0]
+            path = candidates[0]
             if not path.startswith("/"):
                 path = self._cwd.rstrip("/") + "/" + path
             return self._fs.cat(path), "cat"
@@ -65,7 +69,9 @@ class FakeShell:
             return self._fs.cat("/root/.bash_history"), "history"
 
         if cmd in ("wget", "curl"):
-            host = args[0] if args else "unknown"
+            raw = args[0] if args else "unknown"
+            # Strip scheme (http://, https://, ftp://) for realistic error output
+            host = raw.split("://", 1)[-1].split("/")[0] if "://" in raw else raw
             return f"{cmd}: (1) Could not resolve host: {host}", cmd
 
         if cmd == "sudo":
