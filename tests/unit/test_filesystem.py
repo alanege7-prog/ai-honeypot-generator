@@ -69,13 +69,18 @@ def test_cat_aws_credentials(fs):
 
 def test_cat_bash_history_has_commands(fs):
     content = fs.cat("/root/.bash_history")
-    assert "ls" in content or "cd" in content or "ssh" in content
+    assert "ls -la" in content
 
 
 def test_cat_unknown_path_returns_comment(fs):
     content = fs.cat("/etc/unknown_file.conf")
-    assert isinstance(content, str)
+    assert content == "# unknown_file.conf\n"
 
 
 def test_ls_unknown_path_returns_empty(fs):
     assert fs.ls("/nonexistent") == []
+
+
+def test_var_log_filenames_are_unique(fs):
+    entries = fs.ls("/var/log")
+    assert len(entries) == len(set(entries)), "duplicate filenames in /var/log"

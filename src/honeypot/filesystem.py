@@ -47,8 +47,21 @@ class FakeFilesystem:
         self._data = data or FakeDataGen()
         _log_chain = build_chain(_LOG_CORPUS)
         _script_chain = build_chain(_SCRIPT_CORPUS)
-        log_names = [generate_name(_log_chain) or "syslog" for _ in range(5)]
-        script_names = [generate_name(_script_chain) or "backup.sh" for _ in range(3)]
+        seen: set[str] = set()
+        log_names = []
+        while len(log_names) < 5:
+            name = generate_name(_log_chain) or f"log{len(log_names)}"
+            if name not in seen:
+                seen.add(name)
+                log_names.append(name)
+
+        seen = set()
+        script_names = []
+        while len(script_names) < 3:
+            name = generate_name(_script_chain) or f"script{len(script_names)}.sh"
+            if name not in seen:
+                seen.add(name)
+                script_names.append(name)
         d = self._data
         self._tree: dict[str, list[str]] = {
             "/": ["etc", "home", "var", "root", "tmp", "usr", "bin", "sbin"],
