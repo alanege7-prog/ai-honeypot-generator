@@ -16,6 +16,8 @@ def test_username_nonempty(gen):
 def test_password_has_length(gen):
     p = gen.password()
     assert len(p) >= 12
+    special_chars = set("!@#$%^&*()-_=+[]{}|;:,.<>?")
+    assert any(c in special_chars for c in p), "password must contain at least one special character"
 
 
 def test_ip_is_valid(gen):
