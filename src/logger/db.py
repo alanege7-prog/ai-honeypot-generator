@@ -30,8 +30,9 @@ CREATE TABLE IF NOT EXISTS commands (
 
 def connect(db_path: str) -> sqlite3.Connection:
     conn = sqlite3.connect(db_path, check_same_thread=False)
-    conn.execute("PRAGMA journal_mode=WAL")
+    conn.executescript(_SCHEMA)  # self-commits; run before PRAGMAs
     conn.execute("PRAGMA foreign_keys=ON")
-    conn.executescript(_SCHEMA)
-    conn.commit()
+    mode = conn.execute("PRAGMA journal_mode=WAL").fetchone()[0]
+    if mode != "wal":
+        raise RuntimeError(f"WAL mode could not be enabled; got '{mode}'")
     return conn
