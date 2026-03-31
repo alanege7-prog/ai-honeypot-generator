@@ -52,3 +52,12 @@ async def test_close_session(db_path):
     conn = sqlite3.connect(db_path)
     row = conn.execute("SELECT end_time FROM sessions WHERE id='s1'").fetchone()
     assert row[0] == "2024-01-01T01:00:00+00:00"
+
+
+async def test_db_error_does_not_propagate(db_path):
+    writer = EventWriter(db_path)
+    # Insert a session first
+    await writer.write_session(Session(id="s1", src_ip="10.0.0.1", start_time="2024-01-01T00:00:00+00:00"))
+    # Inserting the same session id again is a PK violation — should be swallowed, not raised
+    await writer.write_session(Session(id="s1", src_ip="10.0.0.1", start_time="2024-01-01T00:00:00+00:00"))
+    # If we reach here, the error was handled correctly
