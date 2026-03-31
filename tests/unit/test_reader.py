@@ -1,5 +1,4 @@
 # tests/unit/test_reader.py
-import sqlite3
 import pytest
 from src.logger.db import connect
 from src.logger.reader import EventReader
@@ -24,7 +23,7 @@ def test_get_sessions(seeded_db):
     reader = EventReader(seeded_db)
     sessions = reader.get_sessions()
     assert len(sessions) == 2
-    assert sessions[0].id in ("s1", "s2")
+    assert sessions[0].id == "s2"  # Jan 2 is most recent — DESC order
 
 
 def test_get_session(seeded_db):
@@ -44,7 +43,8 @@ def test_get_auth_attempts(seeded_db):
     reader = EventReader(seeded_db)
     attempts = reader.get_auth_attempts("s1")
     assert len(attempts) == 2
-    assert attempts[0].username == "root"
+    assert attempts[0].username == "root"    # earlier timestamp
+    assert attempts[1].username == "admin"   # later timestamp
 
 
 def test_get_commands(seeded_db):

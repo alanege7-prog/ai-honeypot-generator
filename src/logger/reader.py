@@ -54,3 +54,6 @@ class EventReader:
             "GROUP BY src_ip ORDER BY session_count DESC LIMIT 50",
         ).fetchall()
         return [{"src_ip": row[0], "session_count": row[1]} for row in rows]
+
+    def close(self) -> None:
+        self._conn.close()
