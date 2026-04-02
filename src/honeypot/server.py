@@ -38,7 +38,10 @@ class HoneypotServer(asyncssh.SSHServer):
     def begin_auth(self, username: str) -> bool:
         return True  # always require auth so credentials are captured
 
-    def password_auth_requested(self, username: str, password: str) -> bool:
+    def password_auth_supported(self) -> bool:
+        return True  # enable password authentication
+
+    def validate_password(self, username: str, password: str) -> bool:
         now = datetime.now(timezone.utc).isoformat()
         asyncio.ensure_future(
             self._writer.write_auth_attempt(AuthAttempt(
