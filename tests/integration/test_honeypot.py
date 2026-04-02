@@ -31,9 +31,9 @@ async def test_session_written_on_connect(tmp_path):
             "127.0.0.1", port, username="root", password="toor", known_hosts=None,
         )
         await asyncio.sleep(0.3)
+    finally:
         conn.close()
         await asyncio.sleep(0.3)
-    finally:
         server.close()
         await server.wait_closed()
 
@@ -49,9 +49,9 @@ async def test_auth_attempt_logged(tmp_path):
             "127.0.0.1", port, username="admin", password="hunter2", known_hosts=None,
         )
         await asyncio.sleep(0.3)
+    finally:
         conn.close()
         await asyncio.sleep(0.3)
-    finally:
         server.close()
         await server.wait_closed()
 
@@ -67,9 +67,9 @@ async def test_session_end_time_set_on_disconnect(tmp_path):
             "127.0.0.1", port, username="root", password="pass", known_hosts=None,
         )
         await asyncio.sleep(0.2)
+    finally:
         conn.close()
         await asyncio.sleep(0.4)
-    finally:
         server.close()
         await server.wait_closed()
 

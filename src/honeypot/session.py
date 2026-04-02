@@ -40,14 +40,16 @@ class FakeShellSession(asyncssh.SSHServerSession):
         return True
 
     def session_started(self) -> None:
-        assert self._chan is not None
+        if self._chan is None:
+            raise RuntimeError("session_started called before connection_made")
         self._chan.write(_BANNER)
         self._chan.write(f"Last login: Mon Jan 15 03:22:11 2024 from {self._src_ip}\r\n")
         self._prompt()
 
     def _prompt(self) -> None:
-        assert self._chan is not None
-        self._chan.write(f"root@ubuntu-server:{self._shell._cwd}# ")
+        if self._chan is None:
+            return  # channel not yet established
+        self._chan.write(f"root@ubuntu-server:{self._shell.cwd}# ")
 
     def data_received(self, data: str, datatype: asyncssh.DataType) -> None:
         self._buf += data
@@ -59,13 +61,14 @@ class FakeShellSession(asyncssh.SSHServerSession):
                     break
 
     def _handle_line(self, line: str) -> None:
-        assert self._chan is not None
+        if self._chan is None:
+            return  # channel not yet established
         try:
             response, matched = self._shell.handle(line)
             if response:
                 self._chan.write(response.replace("\n", "\r\n") + "\r\n")
             now = datetime.now(timezone.utc).isoformat()
-            asyncio.ensure_future(
+            asyncio.create_task(
                 self._writer.write_command(Command(
                     id=None,
                     session_id=self._session_id,

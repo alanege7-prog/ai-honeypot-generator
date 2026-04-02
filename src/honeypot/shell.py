@@ -7,6 +7,10 @@ class FakeShell:
         self._fs = filesystem
         self._cwd = "/root"
 
+    @property
+    def cwd(self) -> str:
+        return self._cwd
+
     def handle(self, line: str) -> tuple[str, str | None]:
         """Return (response_text, matched_command_or_None)."""
         line = line.strip()

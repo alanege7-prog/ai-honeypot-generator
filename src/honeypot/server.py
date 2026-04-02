@@ -1,6 +1,5 @@
 """asyncssh SSH honeypot server: logs all connections and credentials, presents fake shell."""
 import asyncio
-import sys
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
@@ -27,7 +26,7 @@ class HoneypotServer(asyncssh.SSHServer):
         peer = conn.get_extra_info("peername")
         self._src_ip = peer[0] if peer else "unknown"
         now = datetime.now(timezone.utc).isoformat()
-        asyncio.ensure_future(
+        asyncio.create_task(
             self._writer.write_session(Session(
                 id=self._session_id,
                 src_ip=self._src_ip,
@@ -43,7 +42,7 @@ class HoneypotServer(asyncssh.SSHServer):
 
     def validate_password(self, username: str, password: str) -> bool:
         now = datetime.now(timezone.utc).isoformat()
-        asyncio.ensure_future(
+        asyncio.create_task(
             self._writer.write_auth_attempt(AuthAttempt(
                 id=None,
                 session_id=self._session_id,
@@ -60,7 +59,7 @@ class HoneypotServer(asyncssh.SSHServer):
 
     def connection_lost(self, exc: Exception | None) -> None:
         now = datetime.now(timezone.utc).isoformat()
-        asyncio.ensure_future(
+        asyncio.create_task(
             self._writer.close_session(self._session_id, now)
         )
 
@@ -80,7 +79,7 @@ async def run(host: str = "0.0.0.0", port: int = 2222, db_path: str = "honeypot.
         server_host_keys=[str(_HOST_KEY_PATH)],
     )
     print(f"[honeypot] listening on {host}:{port}")
-    await asyncio.get_event_loop().create_future()  # run forever
+    await asyncio.get_running_loop().create_future()  # run forever
 
 
 if __name__ == "__main__":
