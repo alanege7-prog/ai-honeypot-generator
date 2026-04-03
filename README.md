@@ -1,52 +1,69 @@
-# ai-honeypot-generator
+ ai-honeypot-generator
+An SSH honeypot that tricks attackers into a fake Ubuntu server and logs everything they do.
 
-An AI-driven SSH honeypot for my cybersecurity portfolio. Presents a convincing fake Linux environment to attackers, logs all interaction to SQLite, and exposes a read-only FastAPI dashboard for monitoring.
 
-## Architecture
 
-Two processes share a single SQLite database (WAL mode):
+What it does
+Someone connects on port 2222. They get a password prompt — any password works. Then they're in a fake shell with real-looking users in /etc/passwd, a .aws/credentials file with plausible keys, running processes in ps aux. It looks like a real box. It isn't. Every command they run gets written to SQLite.
 
-- **Honeypot process** — `asyncssh` SSH stub on port 2222. Accepts all credentials, presents a fake interactive shell backed by a procedurally generated filesystem (Markov chains) and fake sensitive data (Faker).
-- **Dashboard process** — FastAPI read-only API on port 8000 (behind nginx). API key protected. Shows attacker sessions, auth attempts, and command history.
 
-## Project Structure
+<img width="1086" height="620" alt="api server logs screenshot" src="https://github.com/user-attachments/assets/a7683be4-f790-404d-b2a9-dffec7ece9b8" />
 
-```
-src/
-  honeypot/       # SSH stub, fake shell, filesystem generator, data generator
-  logger/         # SQLite schema, async writer, read-only query interface
-  dashboard/      # FastAPI app, API key middleware, read-only routers
-tests/
-  unit/
-  integration/
-docs/
-  superpowers/specs/   # Architecture design docs
-```
 
-## Quick Start
+<img width="993" height="610" alt="ssh demo session screenshot" src="https://github.com/user-attachments/assets/ca04274e-c4df-48b4-a47a-38824bfe2418" />
 
-```bash
-# Install dependencies
-pip install -e ".[dev]"
 
-# Copy and configure environment
+
+
+
+
+Two processes keep it running: the SSH server on port 2222 and a FastAPI dashboard on port 8000 for querying what happened. The fake filesystem regenerates each run using Markov chains. Credentials come from Faker. The logger uses WAL mode and asyncio.Lock so nothing gets dropped under concurrent sessions.
+
+Quick start
+bashpip install -e ".[dev]"
 cp .env.example .env
+# open .env and set API_KEY
 
-# Run honeypot process
+# terminal 1
 python -m src.honeypot.server
 
-# Run dashboard process (separate terminal)
+# terminal 2
 python -m src.dashboard.main
+bashssh -p 2222 root@localhost
+# enter anything as the password
+
+API
+All endpoints except /health require X-API-Key in the request header.
+MethodEndpointWhat it returnsGET/healthhealth checkGET/sessions/all sessionsGET/sessions/statsattacker stats by IPGET/sessions/{id}one sessionGET/commands/topmost-used commandsGET/commands/{session_id}commands from a session
+On Windows PowerShell:
+powershellInvoke-WebRequest -Uri "http://127.0.0.1:8000/commands/top" `
+  -Headers @{"X-API-Key"="your-key"} -UseBasicParsing | Select-Object -ExpandProperty Content
+
+Tests
+bashpytest -v
+# 80 tests: 67 unit, 4 SSH integration, 9 dashboard integration
 ```
 
-## Requirements
+---
 
-- Python 3.11+
-- Port 2222 open for SSH traffic
-- nginx recommended as reverse proxy for the dashboard
+## Structure
+```
+src/
+├── honeypot/
+│   ├── server.py       # asyncssh SSH server
+│   ├── shell.py        # fake shell dispatcher
+│   ├── session.py      # session handling
+│   ├── filesystem.py   # Markov-generated filesystem
+│   └── datagen.py      # Faker-generated credentials
+├── dashboard/
+│   ├── main.py         # FastAPI app
+│   └── routers/        # health, sessions, commands
+├── logger/
+│   ├── writer.py       # async event writer
+│   ├── reader.py       # query layer
+│   └── models.py       # data models
+└── config.py
 
-## Security Notes
+Stack
+asyncssh · FastAPI · SQLite · Faker · pytest
 
-- Run as an unprivileged user — port 2222 requires no root
-- Dashboard binds to `127.0.0.1` only; expose via nginx with TLS
-- API key stored in `.env` — never commit `.env`
