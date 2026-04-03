@@ -1,5 +1,4 @@
 """Dashboard integration tests: API key auth, all routes, correct response shapes."""
-import sqlite3
 import pytest
 from fastapi.testclient import TestClient
 from src.logger.db import connect
@@ -15,6 +14,7 @@ def app_client(tmp_path, monkeypatch):
     conn.execute("INSERT INTO commands VALUES (NULL,'s1','2024-01-01T00:00:05+00:00','ls -la','ls','etc  home  var')")
     conn.execute("INSERT INTO commands VALUES (NULL,'s1','2024-01-01T00:00:06+00:00','cat /etc/passwd','cat','root:x:0:0')")
     conn.commit()
+    conn.close()
 
     app = dashboard_main.create_app(db_path=db_path, api_key="test-api-key")
     return TestClient(app)
@@ -71,6 +71,8 @@ def test_top_commands(app_client):
     assert resp.status_code == 200
     data = resp.json()
     assert len(data) >= 1
+    assert "command" in data[0]
+    assert "count" in data[0]
 
 
 def test_session_commands(app_client):
